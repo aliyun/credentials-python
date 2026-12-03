@@ -120,13 +120,16 @@ class NonBlocking(PrefetchStrategy):
             return
 
         try:
-            EXECUTOR.submit(action)
+            future = EXECUTOR.submit(action)
         except KeyboardInterrupt:
+            CONCURRENT_REFRESH_LEASES.release()
             _shutdown_handler()
         except Exception as t:
-            log.warning(f'Exception occurred when submitting background task.', exc_info=True)
-        finally:
             CONCURRENT_REFRESH_LEASES.release()
+            log.warning(f'Exception occurred when submitting background task.', exc_info=True)
+        else:
+            # Keep the lease until the task finishes, including failures and cancellation.
+            future.add_done_callback(lambda _: CONCURRENT_REFRESH_LEASES.release())
 
     async def prefetch_async(self, action: Callable):
         def run_asyncio_loop():

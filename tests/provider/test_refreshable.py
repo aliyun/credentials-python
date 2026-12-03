@@ -2,6 +2,8 @@ import unittest
 from unittest.mock import patch, MagicMock, AsyncMock
 import asyncio
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
+from threading import BoundedSemaphore, Event
 from alibabacloud_credentials.provider.refreshable import (
     Credentials,
     RefreshResult,
@@ -62,6 +64,81 @@ class TestNonBlocking(unittest.TestCase):
 
     def setUp(self):
         self.non_blocking = NonBlocking()
+
+    def test_prefetch_limit_until_task_finishes(self):
+        for outcome in ('success', 'failure', 'cancelled'):
+            with self.subTest(outcome=outcome):
+                leases = BoundedSemaphore(1)
+                future = Future()
+                next_future = Future()
+                with patch('alibabacloud_credentials.provider.refreshable.CONCURRENT_REFRESH_LEASES', leases), \
+                        patch('alibabacloud_credentials.provider.refreshable.EXECUTOR.submit',
+                              side_effect=[future, next_future]) as submit:
+                    action = MagicMock()
+                    self.non_blocking.prefetch(action)
+                    self.non_blocking.prefetch(action)
+                    self.assertEqual(submit.call_count, 1)
+
+                    if outcome == 'success':
+                        future.set_result(None)
+                    elif outcome == 'failure':
+                        future.set_exception(RuntimeError('refresh failed'))
+                    else:
+                        future.cancel()
+
+                    self.non_blocking.prefetch(action)
+                    self.assertEqual(submit.call_count, 2)
+                    next_future.set_result(None)
+                    self.assertTrue(leases.acquire(blocking=False))
+                    self.assertFalse(leases.acquire(blocking=False))
+                    leases.release()
+
+    def test_prefetch_already_finished_task_releases_lease(self):
+        leases = BoundedSemaphore(1)
+        future = Future()
+        future.set_result(None)
+        with patch('alibabacloud_credentials.provider.refreshable.CONCURRENT_REFRESH_LEASES', leases), \
+                patch('alibabacloud_credentials.provider.refreshable.EXECUTOR.submit', return_value=future):
+            self.non_blocking.prefetch(MagicMock())
+            self.assertTrue(leases.acquire(blocking=False))
+            self.assertFalse(leases.acquire(blocking=False))
+            leases.release()
+
+    def test_prefetch_submission_failure_releases_lease(self):
+        for error in (RuntimeError('executor stopped'), KeyboardInterrupt()):
+            with self.subTest(error=type(error).__name__):
+                leases = BoundedSemaphore(1)
+                with patch('alibabacloud_credentials.provider.refreshable.CONCURRENT_REFRESH_LEASES', leases), \
+                        patch('alibabacloud_credentials.provider.refreshable.EXECUTOR.submit', side_effect=error), \
+                        patch('alibabacloud_credentials.provider.refreshable._shutdown_handler'):
+                    self.non_blocking.prefetch(MagicMock())
+                    self.assertTrue(leases.acquire(blocking=False))
+                    self.assertFalse(leases.acquire(blocking=False))
+                    leases.release()
+
+    def test_prefetch_running_task_holds_lease(self):
+        leases = BoundedSemaphore(1)
+        started = Event()
+        finish = Event()
+
+        def action():
+            started.set()
+            finish.wait(5)
+
+        with ThreadPoolExecutor(max_workers=1) as executor, \
+                patch('alibabacloud_credentials.provider.refreshable.EXECUTOR', executor), \
+                patch('alibabacloud_credentials.provider.refreshable.CONCURRENT_REFRESH_LEASES', leases), \
+                patch.object(executor, 'submit', wraps=executor.submit) as submit:
+            try:
+                self.non_blocking.prefetch(action)
+                self.assertTrue(started.wait(5))
+                self.non_blocking.prefetch(action)
+                self.assertEqual(submit.call_count, 1)
+            finally:
+                finish.set()
+            self.assertTrue(leases.acquire(timeout=5))
+            self.assertFalse(leases.acquire(blocking=False))
+            leases.release()
 
     @patch('alibabacloud_credentials.provider.refreshable.EXECUTOR.submit')
     @patch('alibabacloud_credentials.provider.refreshable.CONCURRENT_REFRESH_LEASES.acquire')
