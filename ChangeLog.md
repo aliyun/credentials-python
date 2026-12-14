@@ -1,3 +1,7 @@
+### 2026-12-14 Version 1.0.13
+* feat: credential results now carry an optional CredentialPath snapshot (credentialPath).
+* fix: align credential paths with the credential User-Agent specification and related backward-compatible fixes.
+
 ### 2026-08-18 Version 1.0.12
 * Fix ECS RAM Role: fall back to IMDSv1 when IMDSv2 token succeeds but later metadata requests fail.
 

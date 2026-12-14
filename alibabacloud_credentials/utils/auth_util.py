@@ -16,6 +16,7 @@ environment_ecs_metadata_disabled = os.environ.get('ALIBABA_CLOUD_ECS_METADATA_D
 environment_credentials_file = os.environ.get('ALIBABA_CLOUD_CREDENTIALS_FILE')
 environment_profile_name = os.environ.get('ALIBABA_CLOUD_PROFILE')
 environment_oidc_token_file = os.environ.get('ALIBABA_CLOUD_OIDC_TOKEN_FILE')
+environment_oidc_token = os.environ.get('ALIBABA_CLOUD_OIDC_TOKEN')
 environment_role_arn = os.environ.get('ALIBABA_CLOUD_ROLE_ARN')
 environment_oidc_provider_arn = os.environ.get('ALIBABA_CLOUD_OIDC_PROVIDER_ARN')
 environment_role_session_name = os.environ.get('ALIBABA_CLOUD_ROLE_SESSION_NAME')

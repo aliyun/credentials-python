@@ -39,6 +39,7 @@ from .external import (
     ExternalCredentialUpdateCallbackAsync,
 )
 from .refreshable import Credentials
+from .credential_path import from_profile, path_of, SOURCE_CLI
 from alibabacloud_credentials_api import ICredentialsProvider
 from alibabacloud_credentials.utils import auth_constant as ac
 from alibabacloud_credentials.utils import auth_util as au
@@ -122,7 +123,9 @@ class CLIProfileCredentialsProvider(ICredentialsProvider):
             access_key_id=cre.get_access_key_id(),
             access_key_secret=cre.get_access_key_secret(),
             security_token=cre.get_security_token(),
-            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}'
+            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}',
+            credential_path=from_profile(
+                path_of(cre), SOURCE_CLI, cre.get_security_token())
         )
         return credentials
 
@@ -152,7 +155,9 @@ class CLIProfileCredentialsProvider(ICredentialsProvider):
             access_key_id=cre.get_access_key_id(),
             access_key_secret=cre.get_access_key_secret(),
             security_token=cre.get_security_token(),
-            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}'
+            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}',
+            credential_path=from_profile(
+                path_of(cre), SOURCE_CLI, cre.get_security_token())
         )
         return credentials
 
@@ -180,10 +185,20 @@ class CLIProfileCredentialsProvider(ICredentialsProvider):
                         security_token=profile.get('sts_token')
                     )
                 elif mode == "RamRoleArn":
-                    pre_provider = StaticAKCredentialsProvider(
-                        access_key_id=profile.get('access_key_id'),
-                        access_key_secret=profile.get('access_key_secret')
-                    )
+                    access_key_id = profile.get('access_key_id')
+                    access_key_secret = profile.get('access_key_secret')
+                    security_token = profile.get('sts_token')
+                    if security_token:
+                        pre_provider = StaticSTSCredentialsProvider(
+                            access_key_id=access_key_id,
+                            access_key_secret=access_key_secret,
+                            security_token=security_token,
+                        )
+                    else:
+                        pre_provider = StaticAKCredentialsProvider(
+                            access_key_id=access_key_id,
+                            access_key_secret=access_key_secret,
+                        )
                     return RamRoleArnCredentialsProvider(
                         credentials_provider=pre_provider,
                         role_arn=profile.get('ram_role_arn'),

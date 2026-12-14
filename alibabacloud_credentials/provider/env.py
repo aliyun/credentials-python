@@ -1,5 +1,7 @@
 
 from alibabacloud_credentials.provider.refreshable import Credentials
+from alibabacloud_credentials.provider.credential_path import (
+    SOURCE_ENV, material_type)
 from alibabacloud_credentials_api import ICredentialsProvider
 from alibabacloud_credentials.utils import auth_util
 from alibabacloud_credentials.exceptions import CredentialException
@@ -23,7 +25,8 @@ class EnvironmentVariableCredentialsProvider(ICredentialsProvider):
             access_key_id=access_key_id,
             access_key_secret=access_key_secret,
             security_token=security_token,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{SOURCE_ENV},{material_type(security_token)}'
         )
 
     async def get_credentials_async(self) -> Credentials:

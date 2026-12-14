@@ -7,6 +7,8 @@ import aiofiles
 from alibabacloud_credentials.provider import StaticAKCredentialsProvider, EcsRamRoleCredentialsProvider, \
     RamRoleArnCredentialsProvider, OIDCRoleArnCredentialsProvider, RsaKeyPairCredentialsProvider
 from alibabacloud_credentials.provider.refreshable import Credentials
+from alibabacloud_credentials.provider.credential_path import (
+    from_profile, path_of, SOURCE_SDK)
 from alibabacloud_credentials_api import ICredentialsProvider
 from alibabacloud_credentials.utils import auth_constant as ac
 from alibabacloud_credentials.utils import auth_util as au
@@ -79,7 +81,9 @@ class ProfileCredentialsProvider(ICredentialsProvider):
             access_key_id=cre.get_access_key_id(),
             access_key_secret=cre.get_access_key_secret(),
             security_token=cre.get_security_token(),
-            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}'
+            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}',
+            credential_path=from_profile(
+                path_of(cre), SOURCE_SDK, cre.get_security_token())
         )
         return credentials
 
@@ -96,7 +100,9 @@ class ProfileCredentialsProvider(ICredentialsProvider):
             access_key_id=cre.get_access_key_id(),
             access_key_secret=cre.get_access_key_secret(),
             security_token=cre.get_security_token(),
-            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}'
+            provider_name=f'{self.get_provider_name()}/{cre.get_provider_name()}',
+            credential_path=from_profile(
+                path_of(cre), SOURCE_SDK, cre.get_security_token())
         )
         return credentials
 

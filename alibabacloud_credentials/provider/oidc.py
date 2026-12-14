@@ -4,6 +4,8 @@ import time
 import aiofiles
 
 from alibabacloud_credentials.provider.refreshable import Credentials, RefreshResult, RefreshCachedSupplier
+from alibabacloud_credentials.provider.credential_path import (
+    SOURCE_PARAMS, SOURCE_ENV, SOURCE_OIDC_FILE, ACTION_OIDC, TYPE_STS)
 from alibabacloud_credentials.http import HttpOptions
 from Tea.core import TeaCore
 from alibabacloud_credentials_api import ICredentialsProvider
@@ -30,6 +32,14 @@ def _get_stale_time(expiration: int) -> int:
     return expiration - 15 * 60
 
 
+def _text(value) -> str:
+    """Return a value only when it is a non-empty string.
+
+    Tests patch ``au`` with a MagicMock, so guarded reads keep unrelated
+    attributes from looking like configured values."""
+    return value if isinstance(value, str) else ''
+
+
 class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
     DEFAULT_DURATION_SECONDS = 3600
     DEFAULT_CONNECT_TIMEOUT = 5000
@@ -39,6 +49,7 @@ class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
                  role_arn: str = None,
                  oidc_provider_arn: str = None,
                  oidc_token_file_path: str = None,
+                 oidc_token: str = None,
                  role_session_name: str = None,
                  duration_seconds: int = DEFAULT_DURATION_SECONDS,
                  policy: str = None,
@@ -49,10 +60,22 @@ class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
 
         self._role_arn = role_arn or au.environment_role_arn
         self._oidc_provider_arn = oidc_provider_arn or au.environment_oidc_provider_arn
-        self._oidc_token_file_path = oidc_token_file_path or au.environment_oidc_token_file
+        self._oidc_token_file_path = _text(oidc_token_file_path) or _text(au.environment_oidc_token_file)
+        self._oidc_token = _text(oidc_token) or _text(au.environment_oidc_token)
         self._role_session_name = role_session_name or au.environment_role_session_name
         self._duration_seconds = duration_seconds
         self._policy = policy
+
+        # Capture where the OIDC token came from while the provider is built so
+        # the reported credential path stays stable even if env changes later.
+        if _text(oidc_token):
+            self._token_source_path = SOURCE_PARAMS
+        elif _text(au.environment_oidc_token):
+            self._token_source_path = SOURCE_ENV
+        elif _text(oidc_token_file_path):
+            self._token_source_path = f'{SOURCE_PARAMS},{SOURCE_OIDC_FILE}'
+        else:
+            self._token_source_path = f'{SOURCE_ENV},{SOURCE_OIDC_FILE}'
 
         if self._role_session_name is None or self._role_session_name == '':
             self._role_session_name = f'credentials-python-{str(int(time.mktime(time.localtime())))}'
@@ -65,7 +88,8 @@ class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
         if self._oidc_provider_arn is None or self._oidc_provider_arn == '':
             raise ValueError(
                 'oidc_provider_arn or environment variable ALIBABA_CLOUD_OIDC_PROVIDER_ARN cannot be empty')
-        if self._oidc_token_file_path is None or self._oidc_token_file_path == '':
+        if (self._oidc_token is None or self._oidc_token == '') \
+                and (self._oidc_token_file_path is None or self._oidc_token_file_path == ''):
             raise ValueError(
                 'oidc_token_file_path or environment variable ALIBABA_CLOUD_OIDC_TOKEN_FILE cannot be empty')
 
@@ -100,8 +124,18 @@ class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
     async def get_credentials_async(self) -> Credentials:
         return await self._credentials_cache._async_call()
 
+    def _token_value(self) -> str:
+        if self._oidc_token:
+            return self._oidc_token
+        return _get_token(self._oidc_token_file_path)
+
+    async def _token_value_async(self) -> str:
+        if self._oidc_token:
+            return self._oidc_token
+        return await _get_token_async(self._oidc_token_file_path)
+
     def _refresh_credentials(self) -> RefreshResult[Credentials]:
-        token = _get_token(self._oidc_token_file_path)
+        token = self._token_value()
         tea_request = ph.get_new_request()
         tea_request.query = {
             'Action': 'AssumeRoleWithOIDC',
@@ -146,13 +180,14 @@ class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
             access_key_secret=cre.get('AccessKeySecret'),
             security_token=cre.get('SecurityToken'),
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{self._token_source_path},{ACTION_OIDC},{TYPE_STS}'
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))
 
     async def _refresh_credentials_async(self) -> RefreshResult[Credentials]:
-        token = await _get_token_async(self._oidc_token_file_path)
+        token = await self._token_value_async()
         tea_request = ph.get_new_request()
         tea_request.query = {
             'Action': 'AssumeRoleWithOIDC',
@@ -197,7 +232,8 @@ class OIDCRoleArnCredentialsProvider(ICredentialsProvider):
             access_key_secret=cre.get('AccessKeySecret'),
             security_token=cre.get('SecurityToken'),
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{self._token_source_path},{ACTION_OIDC},{TYPE_STS}'
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))

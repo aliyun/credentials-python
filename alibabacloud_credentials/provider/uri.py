@@ -4,6 +4,8 @@ import time
 from urllib.parse import urlparse, parse_qs
 
 from alibabacloud_credentials.provider.refreshable import Credentials, RefreshResult, RefreshCachedSupplier
+from alibabacloud_credentials.provider.credential_path import (
+    SOURCE_URI, TYPE_STS)
 from alibabacloud_credentials.http import HttpOptions
 from Tea.core import TeaCore
 from alibabacloud_credentials_api import ICredentialsProvider
@@ -85,7 +87,8 @@ class URLCredentialsProvider(ICredentialsProvider):
             access_key_secret=dic.get('AccessKeySecret'),
             security_token=dic.get('SecurityToken'),
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{SOURCE_URI},{TYPE_STS}'
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))
@@ -126,7 +129,8 @@ class URLCredentialsProvider(ICredentialsProvider):
             access_key_secret=dic.get('AccessKeySecret'),
             security_token=dic.get('SecurityToken'),
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{SOURCE_URI},{TYPE_STS}'
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))
