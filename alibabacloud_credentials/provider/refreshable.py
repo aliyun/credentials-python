@@ -48,12 +48,14 @@ class Credentials(ICredentials):
                  access_key_secret: str = None,
                  security_token: str = None,
                  expiration: int = None,
-                 provider_name: str = None):
+                 provider_name: str = None,
+                 credential_path: str = None):
         self._access_key_id = access_key_id
         self._access_key_secret = access_key_secret
         self._security_token = security_token
         self._expiration = expiration
         self._provider_name = provider_name
+        self._credential_path = credential_path
 
     def get_access_key_id(self) -> str:
         return self._access_key_id
@@ -69,6 +71,12 @@ class Credentials(ICredentials):
 
     def get_provider_name(self) -> str:
         return self._provider_name
+
+    def get_credential_path(self) -> str:
+        """The ordered source/action/type code sequence observed while these
+        credentials were acquired, e.g. ``e,a,r,t``. Empty for custom providers
+        that cannot report it."""
+        return self._credential_path
 
 
 class StaleValueBehavior(Enum):

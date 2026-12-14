@@ -40,6 +40,7 @@ class TestExternalCredentialsProvider(unittest.TestCase):
         self.assertEqual(credentials.get_access_key_id(), 'akid')
         self.assertEqual(credentials.get_access_key_secret(), 'secret')
         self.assertIsNone(credentials.get_security_token())
+        self.assertEqual(credentials.get_credential_path(), 'x,a')
         self.assertEqual(credentials.get_provider_name(), 'external')
 
     def test_get_credentials_sts_success_with_callback(self):
@@ -71,6 +72,8 @@ class TestExternalCredentialsProvider(unittest.TestCase):
         credentials = provider.get_credentials()
 
         self.assertEqual(credentials.get_security_token(), 'token')
+        self.assertEqual(credentials.get_credential_path(), 'x,t')
+        self.assertEqual(provider.get_credentials().get_credential_path(), 'x,t')
         self.assertEqual(len(callback_args), 1)
         self.assertEqual(callback_args[0][0], 'akid')
         self.assertEqual(callback_args[0][1], 'secret')

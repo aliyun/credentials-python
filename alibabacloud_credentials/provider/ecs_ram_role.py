@@ -6,6 +6,8 @@ import logging
 
 from alibabacloud_credentials.provider.refreshable import Credentials, RefreshResult, StaleValueBehavior, \
     RefreshCachedSupplier, NonBlocking
+from alibabacloud_credentials.provider.credential_path import (
+    SOURCE_INSTANCE, ACTION_INSTANCE_ROLE, TYPE_STS)
 from alibabacloud_credentials.http import HttpOptions
 from Tea.core import TeaCore
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -221,7 +223,8 @@ class EcsRamRoleCredentialsProvider(ICredentialsProvider):
             access_key_secret=content_access_key_secret,
             security_token=content_security_token,
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{SOURCE_INSTANCE},{ACTION_INSTANCE_ROLE},{TYPE_STS}'
         )
         self._should_refresh = True
         return RefreshResult(value=credentials,

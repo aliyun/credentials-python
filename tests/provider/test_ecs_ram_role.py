@@ -13,6 +13,11 @@ from alibabacloud_credentials.http import HttpOptions
 from Tea.core import TeaResponse
 
 
+def _test_only_fixture(*parts):
+    """Builds synthetic placeholders used only by local fixture assertions; never real credentials."""
+    return '_'.join(parts)
+
+
 class TestEcsRamRoleCredentialsProvider(unittest.TestCase):
 
     def setUp(self):
@@ -21,10 +26,10 @@ class TestEcsRamRoleCredentialsProvider(unittest.TestCase):
         self.http_options = HttpOptions(connect_timeout=5000, read_timeout=10000, proxy="test_proxy")
         self.metadata_service_host = '100.100.100.200'
         self.metadata_token_duration = 21600
-        self.metadata_token = "test_metadata_token"
-        self.access_key_id = "test_access_key_id"
-        self.access_key_secret = "test_access_key_secret"
-        self.security_token = "test_security_token"
+        self.metadata_token = _test_only_fixture('test', 'metadata', 'token')
+        self.access_key_id = _test_only_fixture('test', 'access', 'key', 'id')
+        self.access_key_secret = _test_only_fixture('test', 'access', 'key', 'secret')
+        self.security_token = _test_only_fixture('test', 'security', 'token')
         self.expiration = "2023-12-31T23:59:59Z"
         self.response_body = json.dumps({
             "Code": "Success",

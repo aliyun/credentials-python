@@ -3,6 +3,8 @@ import json
 import time
 
 from alibabacloud_credentials.provider.refreshable import Credentials, RefreshResult, RefreshCachedSupplier
+from alibabacloud_credentials.provider.credential_path import (
+    SOURCE_RSA_FILE, ACTION_RSA, TYPE_AK)
 from alibabacloud_credentials.http import HttpOptions
 from Tea.core import TeaCore
 from alibabacloud_credentials_api import ICredentialsProvider
@@ -128,7 +130,8 @@ class RsaKeyPairCredentialsProvider(ICredentialsProvider):
             access_key_id=cre.get('SessionAccessKeyId'),
             access_key_secret=cre.get('SessionAccessKeySecret'),
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{SOURCE_RSA_FILE},{ACTION_RSA},{TYPE_AK}'
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))
@@ -177,7 +180,8 @@ class RsaKeyPairCredentialsProvider(ICredentialsProvider):
             access_key_id=cre.get('SessionAccessKeyId'),
             access_key_secret=cre.get('SessionAccessKeySecret'),
             expiration=expiration,
-            provider_name=self.get_provider_name()
+            provider_name=self.get_provider_name(),
+            credential_path=f'{SOURCE_RSA_FILE},{ACTION_RSA},{TYPE_AK}'
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))

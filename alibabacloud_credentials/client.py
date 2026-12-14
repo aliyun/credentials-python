@@ -28,6 +28,15 @@ def attribute_error_return_none(f):
     return i
 
 
+def _credential_path_of(credential):
+    """Read the credential path from an acquisition result, tolerating custom
+    providers whose result object cannot report one."""
+    getter = getattr(credential, 'get_credential_path', None)
+    if getter is None:
+        return None
+    return getter()
+
+
 class _CredentialsProviderWrap:
 
     def __init__(self,
@@ -69,6 +78,7 @@ class _CredentialsProviderWrap:
             security_token=credential.get_security_token(),
             type=self.type_name,
             provider_name=credential.get_provider_name(),
+            credential_path=_credential_path_of(credential),
         )
 
     async def get_credential_async(self) -> CredentialModel:
@@ -79,6 +89,7 @@ class _CredentialsProviderWrap:
             security_token=credential.get_security_token(),
             type=self.type_name,
             provider_name=credential.get_provider_name(),
+            credential_path=_credential_path_of(credential),
         )
 
     def get_type(self) -> str:
@@ -196,6 +207,7 @@ class Client:
                 role_arn=config.role_arn,
                 oidc_provider_arn=config.oidc_provider_arn,
                 oidc_token_file_path=config.oidc_token_file_path,
+                oidc_token=config.oidc_token,
                 role_session_name=config.role_session_name,
                 duration_seconds=config.role_session_expiration,
                 policy=config.policy,

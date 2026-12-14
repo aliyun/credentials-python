@@ -86,14 +86,16 @@ class AccessKeyCredential(Credential):
         return CredentialModel(
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
-            type=ac.ACCESS_KEY
+            type=ac.ACCESS_KEY,
+            credential_path='p,a'
         )
 
     async def get_credential_async(self):
         return CredentialModel(
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
-            type=ac.ACCESS_KEY
+            type=ac.ACCESS_KEY,
+            credential_path='p,a'
         )
 
 
@@ -107,13 +109,15 @@ class BearerTokenCredential(Credential):
     def get_credential(self):
         return CredentialModel(
             bearer_token=self.bearer_token,
-            type=ac.BEARER
+            type=ac.BEARER,
+            credential_path='p,b'
         )
 
     async def get_credential_async(self):
         return CredentialModel(
             bearer_token=self.bearer_token,
-            type=ac.BEARER
+            type=ac.BEARER,
+            credential_path='p,b'
         )
 
     def get_type(self) -> str:
@@ -176,7 +180,8 @@ class EcsRamRoleCredential(Credential, _AutomaticallyRefreshCredentials):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.ECS_RAM_ROLE
+            type=ac.ECS_RAM_ROLE,
+            credential_path='i,f,t'
         )
 
     async def get_credential_async(self):
@@ -185,7 +190,8 @@ class EcsRamRoleCredential(Credential, _AutomaticallyRefreshCredentials):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.ECS_RAM_ROLE
+            type=ac.ECS_RAM_ROLE,
+            credential_path='i,f,t'
         )
 
 
@@ -239,13 +245,21 @@ class RamRoleArnCredential(Credential, _AutomaticallyRefreshCredentials):
         await self._refresh_credential_async()
         return self.security_token
 
+    def _base_credential_path(self):
+        # The legacy credential is always built from caller supplied material,
+        # so the path mirrors the Go legacy provider: p,a,r,t or p,t,r,t.
+        if self.security_token:
+            return 'p,t,r,t'
+        return 'p,a,r,t'
+
     def get_credential(self):
         self._refresh_credential()
         return CredentialModel(
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.RAM_ROLE_ARN
+            type=ac.RAM_ROLE_ARN,
+            credential_path=self._base_credential_path()
         )
 
     async def get_credential_async(self):
@@ -254,7 +268,8 @@ class RamRoleArnCredential(Credential, _AutomaticallyRefreshCredentials):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.RAM_ROLE_ARN
+            type=ac.RAM_ROLE_ARN,
+            credential_path=self._base_credential_path()
         )
 
 
@@ -314,7 +329,8 @@ class OIDCRoleArnCredential(Credential, _AutomaticallyRefreshCredentials):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.OIDC_ROLE_ARN
+            type=ac.OIDC_ROLE_ARN,
+            credential_path='u,w,t'
         )
 
     async def get_credential_async(self):
@@ -323,7 +339,8 @@ class OIDCRoleArnCredential(Credential, _AutomaticallyRefreshCredentials):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.OIDC_ROLE_ARN
+            type=ac.OIDC_ROLE_ARN,
+            credential_path='u,w,t'
         )
 
 
@@ -451,7 +468,8 @@ class CredentialsURICredential(Credential):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.CREDENTIALS_URI
+            type=ac.CREDENTIALS_URI,
+            credential_path='h,t'
         )
 
     async def get_credential_async(self):
@@ -460,7 +478,8 @@ class CredentialsURICredential(Credential):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.CREDENTIALS_URI
+            type=ac.CREDENTIALS_URI,
+            credential_path='h,t'
         )
 
 
@@ -470,6 +489,7 @@ class RsaKeyPairCredential(Credential, _AutomaticallyRefreshCredentials):
         self.access_key_id = access_key_id
         self.access_key_secret = access_key_secret
         self.credential_type = ac.RSA_KEY_PAIR
+        self._credential_path = getattr(provider, '_session_credential_path', 'u,q,a')
 
     def _refresh_credential(self):
         credential = super()._refresh_credential()
@@ -507,7 +527,8 @@ class RsaKeyPairCredential(Credential, _AutomaticallyRefreshCredentials):
         return CredentialModel(
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
-            type=ac.RSA_KEY_PAIR
+            type=ac.RSA_KEY_PAIR,
+            credential_path=self._credential_path
         )
 
     async def get_credential_async(self):
@@ -515,7 +536,8 @@ class RsaKeyPairCredential(Credential, _AutomaticallyRefreshCredentials):
         return CredentialModel(
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
-            type=ac.RSA_KEY_PAIR
+            type=ac.RSA_KEY_PAIR,
+            credential_path=self._credential_path
         )
 
 
@@ -549,7 +571,8 @@ class StsCredential(Credential):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.STS
+            type=ac.STS,
+            credential_path='p,t'
         )
 
     async def get_credential_async(self):
@@ -557,5 +580,6 @@ class StsCredential(Credential):
             access_key_id=self.access_key_id,
             access_key_secret=self.access_key_secret,
             security_token=self.security_token,
-            type=ac.STS
+            type=ac.STS,
+            credential_path='p,t'
         )

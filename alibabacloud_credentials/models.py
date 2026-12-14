@@ -20,6 +20,7 @@ class Config(TeaModel):
             role_arn: str = None,
             oidc_provider_arn: str = None,
             oidc_token_file_path: str = None,
+            oidc_token: str = None,
             role_session_name: str = None,
             role_session_expiration: int = None,
             policy: str = None,
@@ -57,6 +58,7 @@ class Config(TeaModel):
         - `role_arn` (str): Role ARN.
         - `oidc_provider_arn` (str, for `oidc_role_arn` only): OIDC provider ARN.
         - `oidc_token_file_path` (str, for `oidc_role_arn` only): Path to the OIDC token file.
+        - `oidc_token` (str, optional, for `oidc_role_arn` only): Inline OIDC token that takes precedence over the token file.
         - `role_session_name` (str): Role session name.
         - `role_session_expiration` (int, optional): Role session expiration time in seconds.
         - `policy` (str, optional): Policy.
@@ -101,6 +103,7 @@ class Config(TeaModel):
         self.role_arn = role_arn
         self.oidc_provider_arn = oidc_provider_arn
         self.oidc_token_file_path = oidc_token_file_path
+        self.oidc_token = oidc_token
         self.role_session_name = role_session_name
         self.role_session_expiration = role_session_expiration
         self.policy = policy
@@ -141,6 +144,8 @@ class Config(TeaModel):
             result['oidcProviderArn'] = self.oidc_provider_arn
         if self.oidc_token_file_path is not None:
             result['oidcTokenFilePath'] = self.oidc_token_file_path
+        if self.oidc_token is not None:
+            result['oidcToken'] = self.oidc_token
         if self.role_session_name is not None:
             result['roleSessionName'] = self.role_session_name
         if self.role_session_expiration is not None:
@@ -195,6 +200,8 @@ class Config(TeaModel):
             self.oidc_provider_arn = m.get('oidcProviderArn')
         if m.get('oidcTokenFilePath') is not None:
             self.oidc_token_file_path = m.get('oidcTokenFilePath')
+        if m.get('oidcToken') is not None:
+            self.oidc_token = m.get('oidcToken')
         if m.get('roleSessionName') is not None:
             self.role_session_name = m.get('roleSessionName')
         if m.get('roleSessionExpiration') is not None:
@@ -239,6 +246,7 @@ class CredentialModel(TeaModel):
             bearer_token: str = None,
             type: str = None,
             provider_name: str = None,
+            credential_path: str = None,
     ):
         # accesskey id
         self.access_key_id = access_key_id
@@ -252,6 +260,9 @@ class CredentialModel(TeaModel):
         self.type = type
         # provider name
         self.provider_name = provider_name
+        # credential acquisition path reported with this snapshot; empty or
+        # missing means the implementation could not observe it.
+        self.credential_path = credential_path
 
     def validate(self):
         pass
@@ -274,6 +285,8 @@ class CredentialModel(TeaModel):
             result['type'] = self.type
         if self.provider_name is not None:
             result['providerName'] = self.provider_name
+        if self.credential_path is not None:
+            result['credentialPath'] = self.credential_path
         return result
 
     def from_map(self, m: dict = None):
@@ -290,6 +303,8 @@ class CredentialModel(TeaModel):
             self.type = m.get('type')
         if m.get('providerName') is not None:
             self.provider_name = m.get('providerName')
+        if m.get('credentialPath') is not None:
+            self.credential_path = m.get('credentialPath')
         return self
 
     def get_access_key_id(self) -> str:
@@ -309,3 +324,6 @@ class CredentialModel(TeaModel):
 
     def get_provider_name(self) -> str:
         return self.provider_name
+
+    def get_credential_path(self) -> str:
+        return self.credential_path

@@ -485,6 +485,8 @@ class OIDCRoleArnCredentialProvider(AlibabaCloudCredentialsProvider):
 
 class RsaKeyPairCredentialProvider(AlibabaCloudCredentialsProvider):
 
+    _session_credential_path = 'p,q,a'
+
     def __init__(self, access_key_id=None, access_key_secret=None, region_id=None, config=None):
         self._verify_empty_args(access_key_id, access_key_secret, config=config)
         super().__init__(config)
@@ -669,7 +671,9 @@ class ProfileCredentialsProvider(AlibabaCloudCredentialsProvider):
         if not public_key_id or not private_key:
             raise CredentialException("The configured public_key_id or private_key_file content is empty")
 
-        return RsaKeyPairCredentialProvider(public_key_id, private_key)
+        provider = RsaKeyPairCredentialProvider(public_key_id, private_key)
+        provider._session_credential_path = 'k,q,a'
+        return provider
 
     @staticmethod
     def _get_instance_profile_provider(config):

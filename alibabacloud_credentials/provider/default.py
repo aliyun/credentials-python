@@ -2,6 +2,7 @@ from . import EnvironmentVariableCredentialsProvider, EcsRamRoleCredentialsProvi
     OIDCRoleArnCredentialsProvider, URLCredentialsProvider, CLIProfileCredentialsProvider, ProfileCredentialsProvider
 
 from alibabacloud_credentials.provider.refreshable import Credentials
+from alibabacloud_credentials.provider.credential_path import path_of
 from alibabacloud_credentials_api import ICredentialsProvider
 from alibabacloud_credentials.utils import auth_util as au
 from alibabacloud_credentials.exceptions import CredentialException
@@ -36,7 +37,8 @@ class DefaultCredentialsProvider(ICredentialsProvider):
                 access_key_id=credentials.get_access_key_id(),
                 access_key_secret=credentials.get_access_key_secret(),
                 security_token=credentials.get_security_token(),
-                provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}'
+                provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}',
+                credential_path=path_of(credentials)
             )
 
         error_messages = []
@@ -49,7 +51,8 @@ class DefaultCredentialsProvider(ICredentialsProvider):
                         access_key_id=credentials.get_access_key_id(),
                         access_key_secret=credentials.get_access_key_secret(),
                         security_token=credentials.get_security_token(),
-                        provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}'
+                        provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}',
+                        credential_path=path_of(credentials)
                     )
             except Exception as e:
                 error_messages.append(f'{type(provider).__name__}: {str(e)}')
@@ -64,7 +67,8 @@ class DefaultCredentialsProvider(ICredentialsProvider):
                 access_key_id=credentials.get_access_key_id(),
                 access_key_secret=credentials.get_access_key_secret(),
                 security_token=credentials.get_security_token(),
-                provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}'
+                provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}',
+                credential_path=path_of(credentials)
             )
 
         error_messages = []
@@ -77,7 +81,8 @@ class DefaultCredentialsProvider(ICredentialsProvider):
                         access_key_id=credentials.get_access_key_id(),
                         access_key_secret=credentials.get_access_key_secret(),
                         security_token=credentials.get_security_token(),
-                        provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}'
+                        provider_name=f'{self.get_provider_name()}/{credentials.get_provider_name()}',
+                        credential_path=path_of(credentials)
                     )
             except Exception as e:
                 error_messages.append(f'{type(provider).__name__}: {str(e)}')

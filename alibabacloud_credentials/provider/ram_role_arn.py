@@ -4,6 +4,8 @@ import time
 
 from alibabacloud_credentials.provider.refreshable import Credentials, RefreshResult, RefreshCachedSupplier
 from alibabacloud_credentials.provider import StaticAKCredentialsProvider, StaticSTSCredentialsProvider
+from alibabacloud_credentials.provider.credential_path import (
+    append_action, path_of, ACTION_ASSUME_ROLE, TYPE_STS)
 from alibabacloud_credentials.http import HttpOptions
 from Tea.core import TeaCore
 from alibabacloud_credentials_api import ICredentialsProvider
@@ -159,7 +161,9 @@ class RamRoleArnCredentialsProvider(ICredentialsProvider):
             access_key_secret=cre.get('AccessKeySecret'),
             security_token=cre.get('SecurityToken'),
             expiration=expiration,
-            provider_name=f'{self.get_provider_name()}/{pre_credentials.get_provider_name()}'
+            provider_name=f'{self.get_provider_name()}/{pre_credentials.get_provider_name()}',
+            credential_path=append_action(
+                path_of(pre_credentials), ACTION_ASSUME_ROLE, TYPE_STS)
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))
@@ -225,7 +229,9 @@ class RamRoleArnCredentialsProvider(ICredentialsProvider):
             access_key_secret=cre.get('AccessKeySecret'),
             security_token=cre.get('SecurityToken'),
             expiration=expiration,
-            provider_name=f'{self.get_provider_name()}/{pre_credentials.get_provider_name()}'
+            provider_name=f'{self.get_provider_name()}/{pre_credentials.get_provider_name()}',
+            credential_path=append_action(
+                path_of(pre_credentials), ACTION_ASSUME_ROLE, TYPE_STS)
         )
         return RefreshResult(value=credentials,
                              stale_time=_get_stale_time(expiration))
