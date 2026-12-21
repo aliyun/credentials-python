@@ -58,3 +58,23 @@ class TestIntegration(unittest.TestCase):
         self.assertTrue(credential.access_key_secret)
         self.assertTrue(credential.security_token)
         self.assertEqual('oidc_role_arn', credential.type)
+
+        target = os.environ['SDK_CI_TARGET_ROLE_ARN']
+        self.assertTrue(target)
+        self.assertNotEqual(oidc_role_arn, target)
+        chained = Client(models.Config(
+            type='ram_role_arn',
+            access_key_id=credential.access_key_id,
+            access_key_secret=credential.access_key_secret,
+            security_token=credential.security_token,
+            role_arn=target,
+            role_session_name=role_session_name + '-chain',
+            role_session_expiration=900,
+            external_id='for-test',
+        ))
+        session = chained.get_credential()
+        self.assertEqual('ram_role_arn', session.type)
+        self.assertTrue(session.access_key_id and session.access_key_secret and session.security_token)
+        # Do not print session material on a mismatch.
+        self.assertTrue(session.access_key_id != credential.access_key_id)
+        self.assertTrue(session.security_token != credential.security_token)
